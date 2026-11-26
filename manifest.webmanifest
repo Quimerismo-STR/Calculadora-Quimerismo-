@@ -1,0 +1,25 @@
+{
+  "name": "Quimerismo por patrón",
+  "short_name": "Quimerismo",
+  "description": "Calculadora de quimerismo STR según el patrón de alelos",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef3f2",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

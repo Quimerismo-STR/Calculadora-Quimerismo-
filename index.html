@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-512.png">
+<link rel="apple-touch-icon" href="icon-512.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quimerismo">
+<title>Quimerismo por patrón</title>
+<style>
+body{margin:0}
+
+/* Layout: calculadora de bolsillo — elegir patrón, teclear picos, leer resultado; una sola columna */
+:root{
+  --bg:#eef3f2; --surface:#ffffff; --surface-2:#e3ebea; --line:#cfdcda;
+  --ink:#12303a; --muted:#5a727b;
+  --donor:#0f766e; --donor-soft:#d6eeea; --recip:#c8553d; --recip-soft:#f8e1db;
+  --warn:#a8650c; --warn-soft:#fbeed6; --ok:#2f7d4f; --ok-soft:#dcf1e3;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1a1e; --surface:#13242a; --surface-2:#1b3037; --line:#2a434b; --ink:#e3eeee; --muted:#93acb3;
+  --donor:#4cc2b4; --donor-soft:#123b38; --recip:#ef8a72; --recip-soft:#43231c;
+  --warn:#e8b058; --warn-soft:#3e2e12; --ok:#6fcf93; --ok-soft:#173826; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1a1e; --surface:#13242a; --surface-2:#1b3037; --line:#2a434b; --ink:#e3eeee; --muted:#93acb3;
+  --donor:#4cc2b4; --donor-soft:#123b38; --recip:#ef8a72; --recip-soft:#43231c;
+  --warn:#e8b058; --warn-soft:#3e2e12; --ok:#6fcf93; --ok-soft:#173826; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45}
+.wrap{max-width:560px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+h1{font-size:1.35rem;margin:0;font-weight:600}
+.sub{color:var(--muted);font-size:.88rem;margin:0}
+.step{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;margin:0}
+.patterns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:420px){.patterns{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pat{font:inherit;background:var(--surface);border:2px solid var(--line);border-radius:10px;padding:8px 6px 6px;cursor:pointer;color:var(--ink);display:grid;gap:4px;justify-items:center}
+.pat:hover{border-color:var(--muted)}
+.pat[aria-pressed="true"]{border-color:var(--donor);background:var(--donor-soft)}
+.pat:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--donor);outline-offset:2px}
+.pat .code{font-family:var(--f-mono);font-weight:600;font-size:.95rem}
+.pat.off{opacity:.45;cursor:not-allowed;position:relative}
+.pat.off .code{text-decoration:line-through}
+.pat svg{width:100%;max-width:96px;height:auto}
+.pk-r{fill:var(--recip)} .pk-d{fill:var(--donor)} .base{stroke:var(--line);stroke-width:1}
+.lbl{font-family:var(--f-mono);font-size:9px;fill:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:12px}
+.desc{font-size:.88rem;color:var(--muted);margin:0}
+.inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.inp{display:grid;gap:4px;font-size:.82rem;font-weight:600}
+.inp.r{color:var(--recip)} .inp.d{color:var(--donor)}
+.inp input{font:inherit;font-family:var(--f-mono);font-size:1.25rem;font-weight:500;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;min-width:0;text-align:right}
+.inp.r input{border-left:4px solid var(--recip)} .inp.d input{border-left:4px solid var(--donor)}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fig{border-radius:10px;padding:10px 12px;display:grid}
+.fig.r{background:var(--recip-soft)} .fig.d{background:var(--donor-soft)}
+.fig span{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.fig.r span{color:var(--recip)} .fig.d span{color:var(--donor)}
+.fig b{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:2rem;font-weight:600;line-height:1.1}
+.formula{font-family:var(--f-mono);font-size:.85rem;color:var(--muted);overflow-x:auto;white-space:nowrap;margin:0}
+.badge{font-size:.85rem;font-weight:600;padding:6px 10px;border-radius:8px}
+.badge.qc{background:var(--ok-soft);color:var(--ok)} .badge.qm{background:var(--warn-soft);color:var(--warn)} .badge.na{background:var(--surface-2);color:var(--muted)}
+.note{font-size:.84rem;padding:8px 10px;border-radius:8px;background:var(--warn-soft);border-left:3px solid var(--warn);margin:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{font:inherit;font-size:.88rem;font-weight:500;border-radius:8px;padding:8px 12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.btn.main{background:var(--donor);border-color:var(--donor);color:var(--surface)}
+.btn:hover{filter:brightness(1.05)}
+.mean{display:grid;gap:6px}
+.mean ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.mean li{display:flex;justify-content:space-between;gap:8px;font-family:var(--f-mono);font-size:.88rem;background:var(--surface-2);border-radius:6px;padding:5px 8px}
+.mean li button{font:inherit;font-size:.8rem;border:0;background:none;color:var(--muted);cursor:pointer}
+.mean .tot{font-family:var(--f-mono);font-weight:600}
+.foot{font-size:.78rem;color:var(--muted);margin:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>Quimerismo por patrón</h1>
+    <p class="sub">Elige el patrón, escribe las áreas de los picos postrasplante y lee el resultado. Patrones de Morris 2023 (figuras 3 y 4).</p>
+  </header>
+
+  <p class="step">1 · Patrón de alelos</p>
+  <div class="patterns" id="patterns" role="group" aria-label="Patrón de alelos"></div>
+
+  <section class="card" aria-live="polite">
+    <p class="step">2 · Áreas de pico en la muestra postrasplante</p>
+    <p class="desc" id="desc"></p>
+    <div class="inputs" id="inputs"></div>
+    <p class="step">3 · Resultado</p>
+    <div class="res">
+      <div class="fig r"><span>Receptor</span><b id="out-r">—</b></div>
+      <div class="fig d"><span>Donante</span><b id="out-d">—</b></div>
+    </div>
+    <p class="formula" id="formula"></p>
+    <div id="badge"></div>
+    <div class="row">
+      <button class="btn main" id="add">Añadir a la media</button>
+      <button class="btn" id="clear">Borrar valores</button>
+    </div>
+  </section>
+
+  <section class="card mean" id="mean" hidden>
+    <p class="step">Media de loci</p>
+    <ul id="list"></ul>
+    <div class="row" style="justify-content:space-between"><span class="tot" id="tot"></span><button class="btn" id="reset">Vaciar media</button></div>
+  </section>
+
+  <p class="foot">Quimerismo completo si el receptor es &lt; 1 % (límite de detección del laboratorio). III.a no se usa. III.d es parcialmente informativo: solo si no hay loci mejores. Nada se guarda.</p>
+</div>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const num=v=>{const s=String(v||'').trim().replace(/\s/g,'').replace(',','.');return s===''?NaN:Number(s)};
+const f=(x,d=1)=>Number.isFinite(x)?x.toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+// R/D: posiciones (0..3) de picos; h=2 homocigoto (pico doble)
+const P={
+ 'I.a':{R:[[0,2]],D:[[1,2]],need:{A:'r',B:'d'},desc:'Receptor homocigoto A · donante homocigoto B',calc:v=>v.A/(v.A+v.B),txt:v=>`%R = A / (A + B)`},
+ 'I.b':{R:[[0,1],[1,1]],D:[[2,2]],need:{A:'r',B:'r',C:'d'},desc:'Receptor A/B · donante homocigoto C',calc:v=>(v.A+v.B)/(v.A+v.B+v.C),txt:v=>`%R = (A + B) / (A + B + C)`},
+ 'I.c':{R:[[0,2]],D:[[1,1],[2,1]],need:{A:'r',B:'d',C:'d'},desc:'Receptor homocigoto A · donante B/C',calc:v=>v.A/(v.A+v.B+v.C),txt:v=>`%R = A / (A + B + C)`},
+ 'I.d':{R:[[0,1],[1,1]],D:[[2,1],[3,1]],need:{A:'r',B:'r',C:'d',D:'d'},desc:'Receptor A/B · donante C/D (sin alelos compartidos)',calc:v=>(v.A+v.B)/(v.A+v.B+v.C+v.D),txt:v=>`%R = (A + B) / (A + B + C + D)`},
+ 'II':{R:[[0,1],[1,1]],D:[[1,1],[2,1]],need:{A:'r',C:'d'},desc:'Receptor A/B · donante B/C. B es compartido y no se introduce.',calc:v=>v.A/(v.A+v.C),txt:v=>`%R = A / (A + C)   (B excluido)`},
+ 'III.d':{R:[[0,1],[1,1]],D:[[0,2]],need:{A:'s',B:'r'},desc:'Receptor A/B · donante homocigoto A. A es compartido. Parcialmente informativo.',calc:v=>2*v.B/(v.A+v.B),txt:v=>`%R = 2B / (A + B)`,partial:true},
+ 'III.a':{R:[[0,2]],D:[[0,1],[1,1]],off:true}
+};
+let cur='I.d'; const vals={}; let saved=[];
+function svg(p){
+  const x=i=>14+i*22, base=40;
+  const peak=(i,h,cls,y)=>{const hh=h===2?16:9;return `<path class="${cls}" d="M${x(i)-5} ${y} L${x(i)} ${y-hh} L${x(i)+5} ${y} Z"/>`;};
+  const L=['A','B','C','D'];
+  let s=`<svg viewBox="0 0 96 62" aria-hidden="true"><line class="base" x1="4" y1="20" x2="92" y2="20"/><line class="base" x1="4" y1="44" x2="92" y2="44"/>`;
+  p.R.forEach(([i,h])=>s+=peak(i,h,'pk-r',20)); p.D.forEach(([i,h])=>s+=peak(i,h,'pk-d',44));
+  const used=new Set([...p.R,...p.D].map(a=>a[0]));
+  used.forEach(i=>s+=`<text class="lbl" x="${x(i)}" y="58" text-anchor="middle">${L[i]}</text>`);
+  return s+'</svg>';
+}
+const pats=$('#patterns');
+Object.entries(P).forEach(([k,p])=>{
+  const b=document.createElement('button');b.className='pat'+(p.off?' off':'');b.type='button';b.dataset.k=k;
+  b.setAttribute('aria-pressed',k===cur);if(p.off){b.disabled=true;b.title='No se usa en el laboratorio';}
+  b.innerHTML=`${svg(p)}<span class="code">${k}</span>`;pats.appendChild(b);
+});
+pats.addEventListener('click',e=>{const b=e.target.closest('.pat');if(!b||b.disabled)return;cur=b.dataset.k;pats.querySelectorAll('.pat').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===cur));renderInputs();});
+function renderInputs(){
+  const p=P[cur];$('#desc').textContent=p.desc;
+  $('#inputs').innerHTML=Object.entries(p.need).map(([L,t])=>`<label class="inp ${t==='r'?'r':t==='d'?'d':''}" for="in-${L}">Pico ${L} · ${t==='r'?'receptor':t==='d'?'donante':'compartido'}<input id="in-${L}" inputmode="decimal" value="${vals[L]??''}" placeholder="área"></label>`).join('');
+  $('#inputs').querySelectorAll('input').forEach(i=>i.addEventListener('input',e=>{vals[e.target.id.slice(3)]=e.target.value;calc();}));
+  calc();
+}
+let last=NaN;
+function calc(){
+  const p=P[cur];const v={};let ok=true;
+  Object.keys(p.need).forEach(L=>{v[L]=num(vals[L]);if(!Number.isFinite(v[L]))ok=false;});
+  let r=NaN;
+  if(ok){r=p.calc(v)*100;if(!Number.isFinite(r))r=NaN;else r=Math.min(100,Math.max(0,r));}
+  last=r;
+  $('#out-r').textContent=Number.isFinite(r)?f(r)+' %':'—';
+  $('#out-d').textContent=Number.isFinite(r)?f(100-r)+' %':'—';
+  $('#formula').textContent=p.txt(v)+(Number.isFinite(r)?`  →  ${f(r,2)} %`:'');
+  let b='';
+  if(!Number.isFinite(r))b='<div class="badge na">Escribe todas las áreas</div>';
+  else if(r<1)b='<div class="badge qc">Quimerismo completo (&lt; 1 % receptor)</div>';
+  else if(100-r<1)b='<div class="badge qm">Donante indetectable: pérdida del injerto o recaída</div>';
+  else b='<div class="badge qm">Quimerismo mixto</div>';
+  if(p.partial)b+='<p class="note" style="margin-top:8px">Parcialmente informativo: úsalo solo si no hay loci mejores.</p>';
+  $('#badge').innerHTML=b;
+}
+$('#clear').addEventListener('click',()=>{Object.keys(vals).forEach(k=>delete vals[k]);renderInputs();const i=$('#inputs input');if(i)i.focus();});
+$('#add').addEventListener('click',()=>{if(!Number.isFinite(last))return;saved.push({k:cur,r:last});renderMean();});
+$('#reset').addEventListener('click',()=>{saved=[];renderMean();});
+$('#list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;saved.splice(+b.dataset.i,1);renderMean();});
+function renderMean(){
+  $('#mean').hidden=!saved.length;
+  $('#list').innerHTML=saved.map((s,i)=>`<li><span>Locus ${i+1} · ${s.k}</span><span>${f(s.r,2)} % R <button data-i="${i}" aria-label="Quitar locus ${i+1}">quitar</button></span></li>`).join('');
+  if(saved.length){const m=saved.reduce((a,s)=>a+s.r,0)/saved.length;$('#tot').textContent=`Media (${saved.length}): receptor ${f(m,1)} % · donante ${f(100-m,1)} %`;}
+}
+renderInputs();
+})();
+</script>
+
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{});});}
+</script>
+</body>
+</html>
